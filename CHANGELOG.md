@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `install.sh` updates an installed widget in place instead of `kpackagetool6 --upgrade`, which removes the package for a moment; Plasma's system tray took that as an uninstall and dropped the widget, with its settings, when it sat in the tray.
+
 ## 0.1.0
 
 First release.

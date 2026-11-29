@@ -86,9 +86,19 @@ if [ "$widget" = 1 ]; then
         if command -v msgfmt >/dev/null 2>&1; then
             "$root/tools/build-translations.sh"
         fi
-        if kpackagetool6 --type Plasma/Applet --upgrade "$root/plasma" 2>/dev/null \
-            || kpackagetool6 --type Plasma/Applet --install "$root/plasma"; then
-            widget_status="installed (after an upgrade, restart Plasma once: systemctl --user restart plasma-plasmashell)"
+        # An installed widget is updated in place. `kpackagetool6 --upgrade`
+        # removes the package for a moment, and Plasma's system tray takes that
+        # as an uninstall: a widget sitting in the tray vanishes with its settings.
+        id=$(sed -n 's/.*"Id": *"\([^"]*\)".*/\1/p' "$root/plasma/metadata.json")
+        installed="${XDG_DATA_HOME:-$HOME/.local/share}/plasma/plasmoids/$id"
+        if [ -n "$id" ] && [ -f "$installed/metadata.json" ]; then
+            if cp -R "$root/plasma/." "$installed/"; then
+                widget_status="updated (restart Plasma once to load it: systemctl --user restart plasma-plasmashell)"
+            else
+                widget_status="NOT updated: could not copy into $installed"
+            fi
+        elif kpackagetool6 --type Plasma/Applet --install "$root/plasma"; then
+            widget_status="installed"
         else
             widget_status="NOT installed: kpackagetool6 failed"
         fi
